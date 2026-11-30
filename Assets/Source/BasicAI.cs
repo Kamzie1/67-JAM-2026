@@ -5,7 +5,7 @@ namespace YANG
 {
     public class BasicAI : Player
     {
-        public BasicAI(IEnumerable<CardData> deck, int maxActionPoints, int actionPointsRegen) : base(deck, maxActionPoints, actionPointsRegen)
+        public BasicAI(IEnumerable<CardData> deck, int maxActionPoints, int actionPointsRegen, int playerId) : base(deck, maxActionPoints, actionPointsRegen, playerId)
         {
         }
 

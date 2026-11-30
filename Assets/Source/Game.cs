@@ -19,23 +19,33 @@ namespace YANG
         [SerializeField] private TMP_Text TurnBanner;
 
         private readonly List<Player> players = new();
+        
+        /// <summary>
+        /// temporary for 2 players game (PvE)
+        /// </summary>
+        public Player Human { get; private set; }
+        public Player Bot { get; private set; }
+        public bool IsHumanTurn { get; private set; } = true;
+        /////////////////////
 
         public IReadOnlyList<Player> Players => players;
         public int CurrentPlayerId { get; private set; }
         public int Turn { get; private set; }
         public TurnPhase Phase { get; private set; } = TurnPhase.NotStarted;
+        public CardData PendingCard { get; private set; }
         public Player CurrentPlayer => players[CurrentPlayerId];
 
         public event Action<int> TurnStarted;
         public event Action<int> TurnEnded;
         public event Action<int, CardData> CardPlayed;
+        public event Action PendingCardChanged;
 
         private void Start()
         {
             players.Clear();
             for (int i = 0; i < playerCount; i++)
             {
-                players.Add(new Player(startingDeck, maxActionPoints, startingRegen));
+                players.Add(new Player(startingDeck, maxActionPoints, startingRegen, i));
             }
 
             CurrentPlayerId = 0;
@@ -89,6 +99,12 @@ namespace YANG
                 EndTurn();
 
             return true;
+        }
+        
+        public void CancelPendingCard()
+        {
+            if (Phase == TurnPhase.ChoosingTarget)
+                throw new OperationCanceledException("no cancelation for now"); // executor.CancelMapCard();
         }
 
         public void ApplyToPlayer(int playerId, ActionOnPlayer action, int bonus)

@@ -10,6 +10,7 @@ namespace YANG
         protected readonly List<CardData> handDeck = new();
         protected readonly List<CardData> discardedDeck = new();
         private readonly Random rng = new();
+        public int playerId;
         public int handSize { get; }
 
         public int MaxActionPoints { get; private set; }
@@ -19,11 +20,14 @@ namespace YANG
         public IReadOnlyList<CardData> Hand => handDeck;
         public int DeckCount => currentDeck.Count;
         public int DiscardCount => discardedDeck.Count;
+        public CardData TopDiscard => discardedDeck.Count > 0 ? discardedDeck[discardedDeck.Count - 1] : null;
 
         public event Action Changed;
 
-        public Player(IEnumerable<CardData> deck, int maxActionPoints, int actionPointsRegen)
+        public Player(IEnumerable<CardData> deck, int maxActionPoints, int actionPointsRegen, int playerId)
         {
+            this.playerId = playerId;
+            
             originalDeck = new List<CardData>(deck);
             currentDeck = new List<CardData>(originalDeck);
             Shuffle(currentDeck);
@@ -50,14 +54,14 @@ namespace YANG
         {
             return card != null
                 && handDeck.Contains(card)
-                && card.Cost <= CurrentActionPoints;
+                && card.ActionCost <= CurrentActionPoints;
         }
 
         public bool PayAndDiscard(CardData card)
         {
             if (!CanPlay(card)) return false;
 
-            CurrentActionPoints -= card.Cost;
+            CurrentActionPoints -= card.ActionCost;
             handDeck.Remove(card);
             discardedDeck.Add(card);
             Changed?.Invoke();
