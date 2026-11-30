@@ -2,30 +2,37 @@
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
+using UnityEngine;
+using UnityEngine.Analytics;
 
 namespace YANG
 {
     public class Map
     {
-        public List<Position> Highlights { get; private set; }
-        private List<Object> _objects;
-        private Board _board;
+        public List<Position> Highlights { get; private set; } 
+        public List<Entity> Entities { get; }
+        private readonly Board _board;
+
+        public int Rows => _board.Rows;
+        public int Cols => _board.Cols;
 
         public Map(int rows, int cols)
         {
             _board = new Board(rows, cols);
+            Entities = new List<Entity>();
+            Highlights = new List<Position>();
         }
         
-        public Map(int rows, int cols, List<Object> objects)
+
+        public void Spawn(Entity o)
         {
-            _board = new Board(rows, cols);
-            _objects = objects;
+            Entities.Add(o);
         }
 
-        public bool TryGetObject(Position position, out Object obj)
+        public bool TryGetObject(Position position, out Entity obj)
         {
             obj = null;
-            foreach (var o in _objects.Where(o => o.Position.Equals(position)))
+            foreach (var o in Entities.Where(o => o.Position.Equals(position)))
             {
                 obj = o;
                 return true;
@@ -33,15 +40,12 @@ namespace YANG
 
             return false;
         }
-        
-        public int Rows  => _board.Rows;
-        public int Cols => _board.Cols;
 
         public List<Position> AttackablePositions(Position start)
         {
             List<Position> positions = new List<Position>();
-            bool isObjectAtPosition = TryGetObject(start, out Object obj);
-            if (isObjectAtPosition || obj is not Ship ship)
+            bool isObjectAtPosition = TryGetObject(start, out Entity obj);
+            if (!isObjectAtPosition || obj is not Ship ship)
             {
                 Highlights = positions;
                 return Highlights;
@@ -65,14 +69,14 @@ namespace YANG
                 points--;
                 foreach (Position n in position.Neighbours())
                 {
-                    if (!n.IsValid(Rows, Cols) || !visited[n.X][n.Y] || points < 0)
+                    if (!n.IsValid(Rows, Cols) || visited[n.X][n.Y] || points < 0)
                     {
                         continue;
                     }
 
                     visited[n.X][n.Y] = true;
                     queue.Enqueue(new ValueTuple<Position, int>(n, points));
-                    foreach (var enemy in _objects)
+                    foreach (var enemy in Entities)
                     {
                         if (enemy.PlayerId != ship.PlayerId && enemy.Position.Equals(n))
                         {
@@ -89,8 +93,8 @@ namespace YANG
         public List<Position> MovablePositions(Position start)
         {
             List<Position> positions = new List<Position>();
-            bool isObjectAtPosition = TryGetObject(start, out Object obj);
-            if (isObjectAtPosition || obj is not Ship ship)
+            bool isObjectAtPosition = TryGetObject(start, out Entity obj);
+            if (!isObjectAtPosition || obj is not Ship ship)
             {
                 Highlights = positions;
                 return Highlights;
@@ -114,24 +118,33 @@ namespace YANG
                 points--;
                 foreach (Position n in position.Neighbours())
                 {
-                    if (!n.IsValid(Rows, Cols) || !visited[n.X][n.Y] || points < 0)
+                    if (!n.IsValid(Rows, Cols) || visited[n.X][n.Y] || points < 0)
                     {
                         continue;
                     }
 
                     visited[n.X][n.Y] = true;
-                    queue.Enqueue(new ValueTuple<Position, int>(n, points));
-                    bool any_object = false;
-                    foreach (var o in _objects)
+                    bool anyObject = false;
+                    bool enemy = false;
+                    foreach (var o in Entities)
                     {
                         if (o.Position.Equals(n))
                         {
-                            any_object = true;
+                            anyObject = true;
+                            if (o.PlayerId != ship.PlayerId)
+                            {
+                                enemy = true;
+                            }
                             break;
                         }
                     }
 
-                    if (!any_object)
+                    if (!enemy)
+                    {
+                        queue.Enqueue(new ValueTuple<Position, int>(n, points));
+                    }
+
+                    if (!anyObject)
                     {
                         positions.Add(n);
                     }
@@ -142,57 +155,117 @@ namespace YANG
             return Highlights;
         }
 
-        public List<Position> AppliablePositions(List<int> ids)
+        public List<Position> AppliablePositions(ActionOnMap action,IReadOnlyList<int> ids, int playerId)
         {
             List<Position> positions = new List<Position>();
-            foreach (var o in _objects)
+            foreach (var o in Entities)
             {
-                if (ids.Contains(o.Id))
+                if (o is Ship ship && ids.Contains(ship.ShipId))
                 {
-                    positions.Add(o.Position);
+                    if (o.PlayerId != playerId)
+                    {
+                        continue;
+                    }
+
+                    if (action == ActionOnMap.Move && !ship.CanMove)
+                    {
+                        continue;
+                    }
+                    positions.Add(ship.Position);
                 }
             }
-            return positions;
+
+            Highlights = positions;
+            return Highlights;
         }
 
-        public bool TryMove(Position start, Position end)
+        public bool TryMove(Position start, Position end, int playerId)
         {
-            if (!Highlights.Contains(start) || !Highlights.Contains(end) || start.Equals(end))
-            {
-                return false;
-            }
-            bool isObjectAtPosition = TryGetObject(start, out Object obj);
-            if (isObjectAtPosition || obj is not Ship ship)
-            {
-                return false;
-            }
+            if (!ValidateMove(start, end, playerId, out var ship)) return false;
             ship.Position = end;
             ship.CanMove = false;
             return true;
         }
 
-        
-        public bool TryAttack(Position start, Position end)
+        private bool ValidateMove(Position start, Position end, int playerId, out Ship ship)
         {
+            ship = null;
             if (!Highlights.Contains(start) || !Highlights.Contains(end) || start.Equals(end))
             {
                 return false;
             }
-            bool isObjectAtPosition = TryGetObject(start, out Object obj);
-            if (isObjectAtPosition || obj is not Ship ship)
+
+            bool isObjectAtPosition = TryGetObject(start, out Entity obj);
+            if (!isObjectAtPosition || obj is not Ship getShip)
             {
                 return false;
             }
-            bool isEnemyAtPosition = TryGetObject(end, out Object enemy);
-            if (isEnemyAtPosition || enemy is not Ship enemyShip)
+
+            if (!getShip.CanMove || getShip.PlayerId != playerId)
             {
                 return false;
             }
-            enemyShip.Health -= ship.Attack;
-            if (enemyShip.Health < 0)
+            ship = getShip;
+            return true;
+        }
+
+
+        public int TryAttackKill(Position start, Position end, int playerId)
+        {
+            if (!ValidateAttack(start, end, playerId, out var ship, out var enemy)) return 0;
+            enemy.Health -= ship.Damage;
+            if (enemy.Health <= 0)
             {
-                _objects.Remove(enemyShip);
+                if (enemy is Base)
+                {
+                    GameEvents.PlayerDeath?.Invoke(enemy.PlayerId);
+                }
+
+                return 2;
             }
+
+
+            return 1;
+        }
+
+        public void CheckPlayerDeath(int playerId)
+        {
+            foreach (var obj in Entities )
+            {
+                if (obj is Ship ship && ship.PlayerId == playerId)
+                {
+                    return; 
+                }
+                
+            }
+            GameEvents.PlayerDeath?.Invoke(playerId);
+        }
+
+        private bool ValidateAttack(Position start, Position end, int playerId, out Ship ship, out EntityWithHealth enemyEntity)
+        {
+            ship = null;
+            enemyEntity = null;
+            if (!Highlights.Contains(start) || !Highlights.Contains(end) || start.Equals(end))
+            {
+                return false;
+            }
+
+            bool isObjectAtPosition = TryGetObject(start, out Entity obj);
+            if (!isObjectAtPosition || obj.PlayerId != playerId || obj is not Ship getShip)
+            {
+                return false;
+            }
+
+            ship = getShip;
+
+            bool isEnemyAtPosition = TryGetObject(end, out Entity enemy);
+            if (!isEnemyAtPosition || enemy.PlayerId == playerId || enemy is not EntityWithHealth killableObject)
+            {
+                return false;
+            }
+
+            enemyEntity = killableObject;
+
             return true;
         }
 
@@ -203,13 +276,30 @@ namespace YANG
                 return false;
             }
 
-            switch(action)
+            switch (action)
             {
                 default:
                     return false;
-            };
+            }
 
             return true;
+        }
+
+        public void Reset(ShipsDatabase shipsDatabase)
+        {
+            foreach (var o in Entities)
+            {
+                if (o is Ship ship)
+                {
+                    int id = ship.ShipId;
+                    ShipData data = shipsDatabase.GetShip(id);
+                    
+                    ship.CanMove = true;
+                    ship.Damage = data.Damage;
+                    ship.Range = data.Range;
+                    ship.Movement =  data.Movement;
+                }
+            }
         }
     }
 }
