@@ -15,11 +15,13 @@ namespace YANG
         private Player player;
         private CardView pendingView;
 
+        private void OnTurnStarted(int _) => Refresh();
+        
         private void Start()
         {
             player = game.Human;
             player.Changed += Refresh;
-            //game.TurnStarted += Refresh;
+            game.TurnStarted += OnTurnStarted;
             game.PendingCardChanged += Refresh;
             Refresh();
         }
@@ -28,7 +30,7 @@ namespace YANG
         {
             if (player != null) player.Changed -= Refresh;
             if (game == null) return;
-            //game.TurnStarted -= Refresh;
+            game.TurnStarted -= OnTurnStarted;
             game.PendingCardChanged -= Refresh;
         }
 

@@ -25,7 +25,7 @@ namespace YANG
         /// </summary>
         public Player Human { get; private set; }
         public Player Bot { get; private set; }
-        public bool IsHumanTurn { get; private set; } = true;
+        public bool IsHumanTurn => CurrentPlayerId == Human.playerId;
         /////////////////////
 
         public IReadOnlyList<Player> Players => players;
@@ -40,16 +40,22 @@ namespace YANG
         public event Action<int, CardData> CardPlayed;
         public event Action PendingCardChanged;
 
-        private void Start()
+        private void Awake()
         {
             players.Clear();
             for (int i = 0; i < playerCount; i++)
-            {
                 players.Add(new Player(startingDeck, maxActionPoints, startingRegen, i));
-            }
 
+            Human = players[0];
+            Bot = players.Count > 1 ? players[1] : null;
+        }
+
+        private void Start()
+        {
             CurrentPlayerId = 0;
             Turn = 0;
+            currentPlayerBaner.text = $"PLAYER {CurrentPlayerId}";
+            TurnBanner.text = $"TURN {Turn / 2 + 1}";
             BeginTurn();
         }
         
