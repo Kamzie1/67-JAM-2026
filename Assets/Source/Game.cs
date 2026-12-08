@@ -62,7 +62,7 @@ namespace YANG
         private void BeginTurn()
         {
             executor.Reset();
-            CurrentPlayer.StartTurn(CurrentPlayer.handSize);
+            CurrentPlayer.StartTurn(Turn < 1 ? CurrentPlayer.handSize : cardsToDraw);
             Phase = TurnPhase.PlayerAction;
             TurnStarted?.Invoke(CurrentPlayerId);
         }
