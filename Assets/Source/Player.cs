@@ -21,7 +21,8 @@ namespace YANG
         public int DeckCount => currentDeck.Count;
         public int DiscardCount => discardedDeck.Count;
         public CardData TopDiscard => discardedDeck.Count > 0 ? discardedDeck[discardedDeck.Count - 1] : null;
-
+        public IReadOnlyList<CardData> Discard => discardedDeck;
+        
         public event Action Changed;
 
         public Player(IEnumerable<CardData> deck, int maxActionPoints, int actionPointsRegen, int playerId)

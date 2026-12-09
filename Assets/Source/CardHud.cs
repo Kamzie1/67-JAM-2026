@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,10 +12,15 @@ namespace YANG
         [SerializeField] private PileView discardPile;
         [SerializeField] private RectTransform handRoot;
         [SerializeField] private CardView cardPrefab;
-
+        
+        [Header("Animation")]
+        [SerializeField] private float liftPixels = 60f;
+        [SerializeField] private float liftTime = 0.15f;
+        [SerializeField] private float minHoldTime = 0.3f;
+        [SerializeField] private float flyTime = 0.3f;
+        
         private readonly List<CardView> views = new();
         private Player player;
-        private CardView pendingView;
 
         private void OnTurnStarted(int _) => Refresh();
         
@@ -22,16 +29,13 @@ namespace YANG
             player = game.Human;
             player.Changed += Refresh;
             game.TurnStarted += OnTurnStarted;
-            game.PendingCardChanged += Refresh;
             Refresh();
         }
 
         private void OnDestroy()
         {
             if (player != null) player.Changed -= Refresh;
-            if (game == null) return;
-            game.TurnStarted -= OnTurnStarted;
-            game.PendingCardChanged -= Refresh;
+            if (game != null) game.TurnStarted -= OnTurnStarted;
         }
 
         private void Update()
@@ -45,8 +49,6 @@ namespace YANG
 
         private void Refresh()
         {
-            if (game.PendingCard == null) pendingView = null;
-
             bool canAct = game.Phase == TurnPhase.PlayerAction && game.IsHumanTurn;
             var hand = player.Hand;
 
@@ -66,11 +68,9 @@ namespace YANG
                 }
 
                 var card = hand[i];
-                bool selected = views[i] == pendingView;
-
                 views[i].Bind(card);
-                views[i].SetSelected(selected);
-                views[i].SetPlayable(selected || (canAct && player.CanPlay(card)));
+                views[i].SetSelected(false);
+                views[i].SetPlayable(canAct && player.CanPlay(card));
             }
 
             drawPile.Show(player.DeckCount);
@@ -79,17 +79,70 @@ namespace YANG
 
         private void OnCardClicked(CardView view)
         {
-            if (game.Phase == TurnPhase.ChoosingTarget)
+            if (!views.Contains(view)) return;
+
+            var card = view.Card;
+            
+            if (game.Phase != TurnPhase.PlayerAction || !game.IsHumanTurn || !player.CanPlay(card))
+                return;
+            
+            views.Remove(view);
+            view.transform.SetParent(transform, true);
+            view.transform.SetAsLastSibling();
+            view.SetPlayable(true);
+            
+            bool resolved = false;
+            Action<int, CardData> handler = null;
+            handler = (pid, c) =>
             {
-                if (view == pendingView) game.CancelPendingCard();
+                if (pid != player.playerId || c != card) return;
+                resolved = true;
+                game.CardPlayed -= handler;
+            };
+            game.CardPlayed += handler;
+            
+            bool ok = game.TryPlayCard(player.playerId, card);
+            if (!ok)
+            {
+                game.CardPlayed -= handler;
+                Destroy(view.gameObject);
+                Refresh();
                 return;
             }
-
-            if (game.TryPlayCard(player.playerId, view.Card) && game.PendingCard != null)
+            
+            StartCoroutine(PlayRoutine(view, () => resolved));
+        }
+        
+        private IEnumerator PlayRoutine(CardView view, Func<bool> isResolved)
+        {
+            var rect = (RectTransform)view.transform;
+            Vector3 start = rect.localPosition;
+            
+            yield return Tween(rect, start, start + Vector3.up * liftPixels, liftTime);
+            
+            float held = 0f;
+            while (!isResolved() || held < minHoldTime)
             {
-                pendingView = view;
-                Refresh();
+                held += Time.deltaTime;
+                yield return null;
             }
+            
+            Vector3 target = transform.InverseTransformPoint(discardPile.transform.position);
+            yield return Tween(rect, rect.localPosition, target, flyTime);
+
+            Destroy(view.gameObject);
+            Refresh();
+        }
+
+        private static IEnumerator Tween(RectTransform rect, Vector3 from, Vector3 to, float duration)
+        {
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / duration);
+                rect.localPosition = Vector3.Lerp(from, to, k);
+                yield return null;
+            }
+            rect.localPosition = to;
         }
     }
 }
