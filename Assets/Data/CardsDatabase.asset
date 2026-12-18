@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::YANG.CardsDatabase
   cards:
   - {fileID: 11400000, guid: 6fda6c5ad36e4cf45b020de69401bf47, type: 2}
-  - {fileID: 11400000, guid: 260bee63083625e4891c943bb145b6af, type: 2}
+  - {fileID: 11400000, guid: 5be71675b5a2f50419321499d539f870, type: 2}

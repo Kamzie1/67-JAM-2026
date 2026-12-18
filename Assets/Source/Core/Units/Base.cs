@@ -4,9 +4,9 @@ namespace YANG.Core.Units
 {
     public class Base : EntityWithHealth 
     {
-        public Base(int id, Position position, int playerId) : base(id, position, playerId)
+        public Base(int id, Position position, int playerId, int health = 10) : base(id, position, playerId)
         {
-            Health = 10;
+            Health = health;
         }
 
         public override string DisplayStats()

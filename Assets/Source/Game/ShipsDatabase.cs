@@ -1,7 +1,8 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using YANG.Core.Units;
 
-namespace YANG.Core.Units
+namespace YANG.Game.Units
 {
     [CreateAssetMenu(fileName = "ShipsDatabase", menuName = "Scriptable Objects/ShipsDatabase")]
     public class ShipsDatabase : ScriptableObject

@@ -6,6 +6,7 @@ using UnityEngine.Tilemaps;
 using YANG.Core.Cards;
 using YANG.Core.Map;
 using YANG.Core.Units;
+using YANG.Game.Units;
 
 namespace YANG.Game
 {
@@ -35,6 +36,8 @@ namespace YANG.Game
             mainCamera = Camera.main;
             _map = new Core.Map.Map(15, 15);
             _entities = new List<EntityView>();
+            highlighter.Cols = _map.Cols;
+            highlighter.Rows = _map.Rows;
             CreateFleet();
         }
         
@@ -46,12 +49,12 @@ namespace YANG.Game
         private void CreateFleet()
         {
            SpawnBase(new Position(7, 0), 0);
-           SpawnBase(new Position(7, 14), 1);
+           SpawnBase(new Position(7, 2), 1);
            
            SpawnShip(new Position(7, 1), 0, 0);
            SpawnShip(new Position(6, 1), 0, 1);
-           SpawnShip(new Position(7, 13), 1, 0);
-           SpawnShip(new Position(6, 12), 1, 1);
+           SpawnShip(new Position(7, 3), 1, 0);
+           SpawnShip(new Position(6, 3), 1, 1);
         }
         
         private void SpawnBase(Position position, int playerId)
@@ -64,6 +67,7 @@ namespace YANG.Game
             visualUnit.name = "Base";
         
             visualUnit.Initialize(BaseSprite, worldPos, newBase);
+            _entities.Add(visualUnit);
         }
 
         private void SpawnShip(Position position, int playerId, int shipId)
@@ -83,7 +87,7 @@ namespace YANG.Game
         }
 
         private void DestroySprite(Position position)
-        {
+        { 
             _map.TryGetObject(position, out var obj);
             EntityView toDestroy = null;
             foreach (var sprite in _entities)
@@ -99,7 +103,10 @@ namespace YANG.Game
                 Destroy(toDestroy.gameObject);
                 _entities.Remove(toDestroy);
                 _map.Entities.Remove(obj);
-                _map.CheckPlayerDeath(toDestroy.PlayerId);
+                if (_map.CheckPlayerDeath(toDestroy.PlayerId))
+                {
+                    GameEvents.PlayerDeath?.Invoke(toDestroy.PlayerId);
+                }
             }
         }
 
@@ -176,7 +183,7 @@ namespace YANG.Game
             {
                 AudioManager.Instance.PlaySound(clickClip, transform, 1f);
                 Stats.ShowUnitStats(obj);
-                highlighter.HighlightTiles(new List<Position>(){ToPosition(cellPosition)}, _map.Rows, _map.Cols);
+                highlighter.Highlight(new List<Position>() { ToPosition(cellPosition) });
             }
             else
             {
@@ -198,7 +205,7 @@ namespace YANG.Game
 
             Vector3Int cellPosition = hexTilemap.WorldToCell(mousePos);
             Position position = ToPosition(cellPosition);
-            if (!_map.Highlights.Contains(position) || !position.IsValid(_map.Rows, _map.Cols))
+            if (!highlighter.Highlights.Contains(position) || !position.IsValid(_map.Rows, _map.Cols))
             {
                 ClearHighlights();
                 return;
@@ -219,11 +226,11 @@ namespace YANG.Game
             AudioManager.Instance.PlaySound(clickClip, transform, 1f);
             if (_action == ActionOnMap.Move)
             {
-                highlighter.HighlightTiles(_map.MovablePositions((Position)_start), _map.Rows, _map.Cols);
+                highlighter.Highlight(_map.MovablePositions((Position)_start));
             }
             else if(_action == ActionOnMap.Attack)
             {
-                highlighter.HighlightTiles(_map.AttackablePositions((Position)_start), _map.Rows, _map.Cols);
+                highlighter.Highlight(_map.AttackablePositions((Position)_start));
             }
             else
             {
@@ -278,12 +285,24 @@ namespace YANG.Game
         {
             _action = action;
             _player = playerId;
-            highlighter.HighlightTiles(_map.AppliablePositions(action, ids, _player), _map.Rows, _map.Cols);
+            highlighter.Highlight(_map.AppliablePositions(action, ids, _player));
         }
 
         public void Reset()
         {
-            _map.Reset(shipsDatabase);
+            foreach (var o in _map.Entities)
+            {
+                if (o is Ship ship)
+                {
+                    int id = ship.ShipId;
+                    ShipData data = shipsDatabase.GetShip(id);
+                    
+                    ship.CanMove = true;
+                    ship.Damage = data.Damage;
+                    ship.Range = data.Range;
+                    ship.Movement =  data.Movement;
+                }
+            }
         }
 
     }

@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace YANG.Core
+namespace YANG.Game
 {
     public static class GameEvents
     {

@@ -8,7 +8,6 @@ namespace YANG.Core.Map
 {
     public class Map
     {
-        public List<Position> Highlights { get; private set; } 
         public List<Entity> Entities { get; }
         private readonly Board _board;
 
@@ -19,7 +18,6 @@ namespace YANG.Core.Map
         {
             _board = new Board(rows, cols);
             Entities = new List<Entity>();
-            Highlights = new List<Position>();
         }
         
 
@@ -46,8 +44,7 @@ namespace YANG.Core.Map
             bool isObjectAtPosition = TryGetObject(start, out Entity obj);
             if (!isObjectAtPosition || obj is not Ship ship)
             {
-                Highlights = positions;
-                return Highlights;
+                return positions;
             }
 
             var queue = new Queue<ValueTuple<Position, int>>();
@@ -85,8 +82,7 @@ namespace YANG.Core.Map
                 }
             }
 
-            Highlights = positions;
-            return Highlights;
+            return positions;
         }
 
         public List<Position> MovablePositions(Position start)
@@ -95,8 +91,7 @@ namespace YANG.Core.Map
             bool isObjectAtPosition = TryGetObject(start, out Entity obj);
             if (!isObjectAtPosition || obj is not Ship ship)
             {
-                Highlights = positions;
-                return Highlights;
+                return positions;
             }
 
             var queue = new Queue<ValueTuple<Position, int>>();
@@ -150,8 +145,7 @@ namespace YANG.Core.Map
                 }
             }
 
-            Highlights = positions;
-            return Highlights;
+            return positions;
         }
 
         public List<Position> AppliablePositions(ActionOnMap action,IReadOnlyList<int> ids, int playerId)
@@ -174,8 +168,7 @@ namespace YANG.Core.Map
                 }
             }
 
-            Highlights = positions;
-            return Highlights;
+            return positions;
         }
 
         public bool TryMove(Position start, Position end, int playerId)
@@ -189,7 +182,7 @@ namespace YANG.Core.Map
         private bool ValidateMove(Position start, Position end, int playerId, out Ship ship)
         {
             ship = null;
-            if (!Highlights.Contains(start) || !Highlights.Contains(end) || start.Equals(end))
+            if (start.Equals(end))
             {
                 return false;
             }
@@ -209,42 +202,48 @@ namespace YANG.Core.Map
         }
 
 
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="start"></param>
+        /// <param name="end"></param>
+        /// <param name="playerId"></param>
+        /// <returns> 0 - failed, 1 - hit, 2 - killed</returns>
         public int TryAttackKill(Position start, Position end, int playerId)
         {
             if (!ValidateAttack(start, end, playerId, out var ship, out var enemy)) return 0;
             enemy.Health -= ship.Damage;
             if (enemy.Health <= 0)
             {
-                if (enemy is Base)
-                {
-                    GameEvents.PlayerDeath?.Invoke(enemy.PlayerId);
-                }
-
                 return 2;
             }
-
-
             return 1;
         }
 
-        public void CheckPlayerDeath(int playerId)
+        public bool CheckPlayerDeath(int playerId)
         {
+            bool hasBase = false;
+            bool hasShip = false;
             foreach (var obj in Entities )
             {
                 if (obj is Ship ship && ship.PlayerId == playerId)
                 {
-                    return; 
+                    hasShip = true; 
                 }
-                
+                else if (obj is Base b && b.PlayerId == playerId)
+                {
+                    hasBase = true;
+                }
             }
-            GameEvents.PlayerDeath?.Invoke(playerId);
+
+            return !hasBase || !hasShip;
         }
 
         private bool ValidateAttack(Position start, Position end, int playerId, out Ship ship, out EntityWithHealth enemyEntity)
         {
             ship = null;
             enemyEntity = null;
-            if (!Highlights.Contains(start) || !Highlights.Contains(end) || start.Equals(end))
+            if (start.Equals(end))
             {
                 return false;
             }
@@ -270,11 +269,6 @@ namespace YANG.Core.Map
 
         public bool TryApply(ActionOnMap action, Position position)
         {
-            if (!Highlights.Contains(position))
-            {
-                return false;
-            }
-
             switch (action)
             {
                 default:
@@ -284,21 +278,5 @@ namespace YANG.Core.Map
             return true;
         }
 
-        public void Reset(ShipsDatabase shipsDatabase)
-        {
-            foreach (var o in Entities)
-            {
-                if (o is Ship ship)
-                {
-                    int id = ship.ShipId;
-                    ShipData data = shipsDatabase.GetShip(id);
-                    
-                    ship.CanMove = true;
-                    ship.Damage = data.Damage;
-                    ship.Range = data.Range;
-                    ship.Movement =  data.Movement;
-                }
-            }
-        }
     }
 }
