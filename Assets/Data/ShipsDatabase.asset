@@ -12,4 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b6f9f4e20fb143547b23b8aaf8f9d950, type: 3}
   m_Name: ShipsDatabase
   m_EditorClassIdentifier: YANG.Game::YANG.Game.Units.ShipsDatabase
-  ships: []
+  ships:
+  - {fileID: 11400000, guid: d9e646b592d0e6c46ba172fbf3c3dddd, type: 2}
+  - {fileID: 11400000, guid: f40a8e4beb31f4c44aae70892ffd52e4, type: 2}

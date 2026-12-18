@@ -4207,6 +4207,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::YANG.TileHighlighter
   highlightMap: {fileID: 496591497}
   highlightTile: {fileID: 11400000, guid: 3d1e5be2da10b054db5df6e6c1c10d65, type: 2}
+  Cols: 0
+  Rows: 0
 --- !u!4 &1037611930
 Transform:
   m_ObjectHideFlags: 0
@@ -4877,9 +4879,6 @@ MonoBehaviour:
   startingRegen: 2
   cardsToDraw: 1
   autoEndTurnAtZeroPoints: 0
-  startingDeck:
-  - {fileID: 11400000, guid: 6fda6c5ad36e4cf45b020de69401bf47, type: 2}
-  - {fileID: 11400000, guid: 260bee63083625e4891c943bb145b6af, type: 2}
   currentPlayerBaner: {fileID: 987384943}
   TurnBanner: {fileID: 770613550}
 --- !u!4 &1773706101
