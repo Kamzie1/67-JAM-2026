@@ -49,19 +49,10 @@ namespace YANG.Core.Map
         /// <returns>List of positions available to attack</returns>
         public List<Position> AttackablePositions(Position start)
         {
-            var positions = new List<Position>();
             if (!TryGetObject(start, out Entity obj) || obj is not Ship ship)
-                return positions;
+                return new List<Position>();
 
-            foreach (var enemy in Entities.EnemiesOf(ship.PlayerId))
-            {
-                if (start.Distance(enemy.Position) <= ship.Range)
-                {
-                    positions.Add(enemy.Position);
-                }
-            }
-
-            return positions;
+            return Entities.EnemiesOf(ship.PlayerId).WithinRange(start, ship.Range).ToPosition().ToList();
         }
 
         /// <summary>
@@ -90,9 +81,7 @@ namespace YANG.Core.Map
             queue.Enqueue((start, ship.Movement));
             while (queue.Count > 0)
             {
-                var tuple = queue.Dequeue();
-                Position position = tuple.Item1;
-                int points = tuple.Item2;
+                var (position, points) = queue.Dequeue();
                 points--;
                 foreach (Position n in position.Neighbours().Valid(Rows, Cols))
                 {
@@ -253,21 +242,13 @@ namespace YANG.Core.Map
                 return false;
             }
 
+            if (start.Distance(end) > ship.Range)
+            {
+                return false;
+            }
             enemyEntity = killableObject;
 
             return true;
         }
-
-        public bool TryApply(ActionOnMap action, Position position)
-        {
-            switch (action)
-            {
-                default:
-                    return false;
-            }
-
-            return true;
-        }
-
     }
 }

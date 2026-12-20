@@ -85,4 +85,32 @@ public static class EntityQueryExtensions
                 yield return ship;
         }
     }
+
+    /// <summary>
+    /// Returns Entities within range of starting position and range
+    /// </summary>
+    /// <param name="units"></param>
+    /// <param name="start"></param>
+    /// <param name="range"></param>
+    /// <returns></returns>
+    public static IEnumerable<Entity> WithinRange(this IEnumerable<Entity> units, Position start, int range)
+    {
+        foreach (var unit in units)
+        {
+            if (start.Distance(unit.Position) <= range)
+                yield return unit;
+        }
+    }
+    /// <summary>
+    /// Yields positions of given units(usefull for chaining)
+    /// </summary>
+    /// <param name="units"></param>
+    /// <returns></returns>
+    public static IEnumerable<Position> ToPosition(this IEnumerable<Entity> units)
+    {
+        foreach (var unit in units)
+        {
+            yield return unit.Position;
+        }
+    }
 }

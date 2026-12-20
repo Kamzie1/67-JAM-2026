@@ -235,7 +235,6 @@ namespace YANG.Game
             }
             else
             {
-                _map.TryApply((ActionOnMap)_action, (Position)_start);
                 ClearHighlights();
             }
         }
