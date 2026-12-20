@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3112fb98b284466896f268954f1cfca5, type: 3}
   m_Name: Scout
   m_EditorClassIdentifier: Assembly-CSharp::YANG.ShipData
-  id: 1
-  shipName: Scout
-  description: Light and fast
-  movement: 7
-  range: 3
-  damage: 5
-  health: 15
+  data:
+    id: 1
+    shipName: Scout
+    description: 
+    movement: 5
+    range: 3
+    damage: 5
+    health: 10
   unitSprite: {fileID: -2034265696745230030, guid: 00d7935adce36604cac83132c9c0637b, type: 3}
-  cardIds: 0000000001000000i

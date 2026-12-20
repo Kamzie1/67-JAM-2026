@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3112fb98b284466896f268954f1cfca5, type: 3}
   m_Name: Fighter
   m_EditorClassIdentifier: Assembly-CSharp::YANG.ShipData
-  id: 0
-  shipName: Fighter
-  description: Heavy hitter
-  movement: 4
-  range: 2
-  damage: 20
-  health: 30
+  data:
+    id: 0
+    shipName: Fighter
+    description: 
+    movement: 3
+    range: 2
+    damage: 10
+    health: 30
   unitSprite: {fileID: 7359907864729012026, guid: 881c26629af6bed41b7960286567a86d, type: 3}
-  cardIds: 0000000001000000i
