@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -59,7 +60,7 @@ namespace YANG.Game
         
         private void SpawnBase(Position position, int playerId)
         {
-            var newBase = new Base(_map.Entities.Count, position, playerId);
+            var newBase = new Base(_map.Entities.Count(), position, playerId);
             _map.Spawn(newBase); 
             Vector3 worldPos = hexTilemap.GetCellCenterWorld(position.ToVector3(_map.Rows, _map.Cols));
 
@@ -73,7 +74,7 @@ namespace YANG.Game
         private void SpawnShip(Position position, int playerId, int shipId)
         {
             ShipData data = shipsDatabase.GetShip(shipId);
-            Ship newShip = new Ship(_map.Entities.Count, position, playerId, shipId, data.Health, data.Damage,
+            Ship newShip = new Ship(_map.Entities.Count(), position, playerId, shipId, data.Health, data.Damage,
                 data.Movement, data.Range);
             _map.Spawn(newShip);
             Vector3 worldPos = hexTilemap.GetCellCenterWorld(position.ToVector3(_map.Rows, _map.Cols));

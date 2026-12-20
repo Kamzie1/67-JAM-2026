@@ -1,10 +1,9 @@
-using System.Collections.Generic;
 using NUnit.Framework;
 using YANG.Core.Cards;
 using YANG.Core.Map;
 using YANG.Core.Units;
 
-namespace YANG.Tests.Core
+namespace YANG.Tests
 {
     [TestFixture]
     public class MapTests
@@ -78,7 +77,7 @@ namespace YANG.Tests.Core
         }
 
         [Test]
-        public void AttackablePositions_ReturnsStartAndEnemiesInRangeOnly()
+        public void AttackablePositions_ReturnsEnemiesInRangeOnly()
         {
             var start = new Position(4, 4);
             var ship = CreateShip(playerId: 1, position: start, range: 2);
@@ -93,7 +92,6 @@ namespace YANG.Tests.Core
 
             var result = _map.AttackablePositions(start);
 
-            Assert.Contains(start, result);
             Assert.Contains(enemyInRange.Position, result);
             Assert.IsFalse(result.Contains(allyInRange.Position));
             Assert.IsFalse(result.Contains(enemyOutOfRange.Position));
@@ -143,6 +141,22 @@ namespace YANG.Tests.Core
             Assert.Contains(behindAlly, result);
         }
 
+        [TestCase(4, 4)]
+        [TestCase(5, 4)]
+        public void MovablePositions_OnEmptyMap_ReturnsFullHexRadius(int row, int col)
+        {
+            var start = new Position(row, col);
+            _map.Spawn(CreateShip(playerId: 1, position: start, movement: 2));
+
+            var result = _map.MovablePositions(start);
+
+            Assert.AreEqual(19, result.Count);
+            foreach (var position in result)
+            {
+                Assert.LessOrEqual(start.Distance(position), 2);
+            }
+        }
+
         [Test]
         public void AppliablePositions_FiltersByPlayerIdsAndCanMove()
         {
@@ -180,20 +194,7 @@ namespace YANG.Tests.Core
         }
 
         [Test]
-        public void TryMove_WithoutHighlights_ReturnsFalse()
-        {
-            var start = new Position(4, 4);
-            var end = new Position(4, 5);
-            var ship = CreateShip(playerId: 1, position: start);
-
-            _map.Spawn(ship);
-
-            Assert.IsFalse(_map.TryMove(start, end, playerId: 1));
-            Assert.AreEqual(start, ship.Position);
-        }
-
-        [Test]
-        public void TryMove_WrongPlayerOrCannotMoveOrSameTile_ReturnsFalse()
+        public void TryMove_WrongPlayerOrCannotMoveOrSameTile()
         {
             var start = new Position(4, 4);
             var end = new Position(4, 5);
@@ -210,7 +211,7 @@ namespace YANG.Tests.Core
         }
 
         [Test]
-        public void TryAttackKill_ValidHit_ReducesHealthAndReturns1()
+        public void TryAttackKill_ValidHit()
         {
             var start = new Position(4, 4);
             var end = new Position(4, 5);
@@ -228,7 +229,7 @@ namespace YANG.Tests.Core
         }
 
         [Test]
-        public void TryAttackKill_KillsShip_Returns2AndDoesNotTriggerPlayerDeath()
+        public void TryAttackKill_KillsShip()
         {
             var start = new Position(4, 4);
             var end = new Position(4, 5);
@@ -246,7 +247,7 @@ namespace YANG.Tests.Core
         }
 
         [Test]
-        public void TryAttackKill_KillsBase_Returns2AndInvokesPlayerDeath()
+        public void TryAttackKill_KillsBase()
         {
             var start = new Position(4, 4);
             var end = new Position(4, 5);
@@ -263,7 +264,7 @@ namespace YANG.Tests.Core
         }
 
         [Test]
-        public void TryAttackKill_InvalidInputs_Returns0()
+        public void TryAttackKill_InvalidInputs()
         {
             var start = new Position(4, 4);
             var end = new Position(4, 5);
@@ -272,9 +273,6 @@ namespace YANG.Tests.Core
 
             _map.Spawn(attacker);
             _map.Spawn(defender);
-
-            // Highlights not calculated yet
-            Assert.AreEqual(0, _map.TryAttackKill(start, end, playerId: 1));
 
             _map.AttackablePositions(start);
             // Wrong attacking player

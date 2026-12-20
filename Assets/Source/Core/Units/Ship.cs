@@ -29,5 +29,6 @@ namespace YANG.Core.Units
         {
             return $"HEALTH: {Health}\nMOVEMENT: {Movement}\nDAMAGE: {Damage}\nRANGE: {Range}";
         }
+        public override string ToString() => $"({Id}, {Position}, {PlayerId}, {Health}, {Movement}, {Range}, {Damage}, {CanMove})";
     }
 }

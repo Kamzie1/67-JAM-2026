@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using YANG.Core.Cards;
 using YANG.Core.Units;
@@ -21,70 +22,53 @@ namespace YANG.Core.Map
         }
         
 
+        /// <summary>
+        /// Adds an entity to map
+        /// </summary>
+        /// <param name="o"> Entity to add</param>
         public void Spawn(Entity o)
         {
             Entities.Add(o);
         }
 
-        public bool TryGetObject(Position position, out Entity obj)
+        /// <summary>
+        /// Tries to return an Entity at given position
+        /// </summary>
+        /// <param name="position">Position at which to get the Entity</param>
+        /// <param name="obj">returns reference to the entity</param>
+        /// <returns>True if there is an entity there, false otherwise</returns>
+        public bool TryGetObject(Position position,[NotNullWhen(true)] out Entity obj)
         {
-            obj = null;
-            foreach (var o in Entities.Where(o => o.Position.Equals(position)))
-            {
-                obj = o;
-                return true;
-            }
-
-            return false;
+            return Entities.TryGetAt(position, out obj);
         }
 
+        /// <summary>
+        /// Return list of positions that can be attacked, from starting position
+        /// </summary>
+        /// <param name="start">Starting position</param>
+        /// <returns>List of positions available to attack</returns>
         public List<Position> AttackablePositions(Position start)
         {
-            List<Position> positions = new List<Position>();
-            bool isObjectAtPosition = TryGetObject(start, out Entity obj);
-            if (!isObjectAtPosition || obj is not Ship ship)
-            {
+            var positions = new List<Position>();
+            if (!TryGetObject(start, out Entity obj) || obj is not Ship ship)
                 return positions;
-            }
 
-            var queue = new Queue<ValueTuple<Position, int>>();
-            bool[][] visited = new bool[Rows][];
-            for (int index = 0; index < Rows; index++)
+            foreach (var enemy in Entities.EnemiesOf(ship.PlayerId))
             {
-                visited[index] = new bool[Cols];
-            }
-
-            positions.Add(start);
-            visited[start.X][start.Y] = true;
-            queue.Enqueue(new ValueTuple<Position, int>(start, ship.Range));
-            while (queue.Count > 0)
-            {
-                var tuple = queue.Dequeue();
-                Position position = tuple.Item1;
-                int points = tuple.Item2;
-                points--;
-                foreach (Position n in position.Neighbours())
+                if (start.Distance(enemy.Position) <= ship.Range)
                 {
-                    if (!n.IsValid(Rows, Cols) || visited[n.X][n.Y] || points < 0)
-                    {
-                        continue;
-                    }
-
-                    visited[n.X][n.Y] = true;
-                    queue.Enqueue(new ValueTuple<Position, int>(n, points));
-                    foreach (var enemy in Entities)
-                    {
-                        if (enemy.PlayerId != ship.PlayerId && enemy.Position.Equals(n))
-                        {
-                            positions.Add(n);
-                        }
-                    }
+                    positions.Add(enemy.Position);
                 }
             }
 
             return positions;
         }
 
+        /// <summary>
+        /// Returns a list of positions possible to move to from start
+        /// </summary>
+        /// <param name="start">Starting position</param>
+        /// <returns>returns list of possible end positions</returns>
         public List<Position> MovablePositions(Position start)
         {
             List<Position> positions = new List<Position>();
@@ -103,16 +87,16 @@ namespace YANG.Core.Map
 
             positions.Add(start);
             visited[start.X][start.Y] = true;
-            queue.Enqueue(new ValueTuple<Position, int>(start, ship.Movement));
+            queue.Enqueue((start, ship.Movement));
             while (queue.Count > 0)
             {
                 var tuple = queue.Dequeue();
                 Position position = tuple.Item1;
                 int points = tuple.Item2;
                 points--;
-                foreach (Position n in position.Neighbours())
+                foreach (Position n in position.Neighbours().Valid(Rows, Cols))
                 {
-                    if (!n.IsValid(Rows, Cols) || visited[n.X][n.Y] || points < 0)
+                    if (visited[n.X][n.Y] || points < 0)
                     {
                         continue;
                     }
@@ -120,22 +104,18 @@ namespace YANG.Core.Map
                     visited[n.X][n.Y] = true;
                     bool anyObject = false;
                     bool enemy = false;
-                    foreach (var o in Entities)
+                    if(Entities.TryGetAt(n, out obj))
                     {
-                        if (o.Position.Equals(n))
+                        anyObject = true;
+                        if (obj.PlayerId != ship.PlayerId)
                         {
-                            anyObject = true;
-                            if (o.PlayerId != ship.PlayerId)
-                            {
-                                enemy = true;
-                            }
-                            break;
+                            enemy = true;
                         }
                     }
 
                     if (!enemy)
                     {
-                        queue.Enqueue(new ValueTuple<Position, int>(n, points));
+                        queue.Enqueue((n, points));
                     }
 
                     if (!anyObject)
@@ -148,29 +128,35 @@ namespace YANG.Core.Map
             return positions;
         }
 
+        /// <summary>
+        /// returns list of posiitions to which the card can be applied
+        /// </summary>
+        /// <param name="action">action enum</param>
+        /// <param name="ids">ship ids the card works on</param>
+        /// <param name="playerId">id of the player that plays the card</param>
+        /// <returns>list of position that the card can be played on</returns>
         public List<Position> AppliablePositions(ActionOnMap action,IReadOnlyList<int> ids, int playerId)
         {
             List<Position> positions = new List<Position>();
-            foreach (var o in Entities)
+            foreach (var ship in Entities.OwnedBy(playerId).ShipsWithIds(ids))
             {
-                if (o is Ship ship && ids.Contains(ship.ShipId))
+                if (action == ActionOnMap.Move && !ship.CanMove)
                 {
-                    if (o.PlayerId != playerId)
-                    {
-                        continue;
-                    }
-
-                    if (action == ActionOnMap.Move && !ship.CanMove)
-                    {
-                        continue;
-                    }
-                    positions.Add(ship.Position);
+                    continue;
                 }
+                positions.Add(ship.Position);
             }
 
             return positions;
         }
 
+        /// <summary>
+        /// Tries to move from start to end
+        /// </summary>
+        /// <param name="start">Starting position</param>
+        /// <param name="end">End position</param>
+        /// <param name="playerId">id of a moving player</param>
+        /// <returns>true if could move, false otherwise</returns>
         public bool TryMove(Position start, Position end, int playerId)
         {
             if (!ValidateMove(start, end, playerId, out var ship)) return false;
@@ -220,11 +206,16 @@ namespace YANG.Core.Map
             return 1;
         }
 
+        /// <summary>
+        /// Check if a given player is dead
+        /// </summary>
+        /// <param name="playerId">Id of a player to check</param>
+        /// <returns>true, if a player is dead, false otherwise</returns>
         public bool CheckPlayerDeath(int playerId)
         {
             bool hasBase = false;
             bool hasShip = false;
-            foreach (var obj in Entities )
+            foreach (var obj in Entities)
             {
                 if (obj is Ship ship && ship.PlayerId == playerId)
                 {

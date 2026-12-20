@@ -8,25 +8,25 @@ namespace YANG.Game
     public class CardsDatabase : ScriptableObject
     {
         [SerializeField] private List<CardData> cards = new();
-        private Dictionary<int, CardData> lookup;
+        public Dictionary<int, Core.Cards.CardData> Lookup { get;  private set; }
 
         public Core.Cards.CardData GetCard(int id)
         {
-            lookup ??= BuildLookup();
-            return lookup.TryGetValue(id, out var card) ? card.Get() : null;
+            Lookup ??= BuildLookup();
+            return Lookup.TryGetValue(id, out var card) ? card : null;
         }
 
-        private Dictionary<int, CardData> BuildLookup()
+        private Dictionary<int, Core.Cards.CardData> BuildLookup()
         {
-            var dict = new Dictionary<int, CardData>();
+            var dict = new Dictionary<int, Core.Cards.CardData>();
             foreach (var c in cards)
             {
-                if (!dict.TryAdd(c.Get().Id, c))
+                if (!dict.TryAdd(c.Get().Id, c.Get()))
                     Debug.LogError($"Duplicate card id {c.Get().Id} ({c.name})", c);
             }
             return dict;
         }
 
-        private void OnValidate() => lookup = null;
+        private void OnValidate() => Lookup = null;
     }
 }

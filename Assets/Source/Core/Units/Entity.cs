@@ -18,5 +18,7 @@ namespace YANG.Core.Units
         {
             return "";
         }
+
+        public override string ToString() => $"({Id}, {Position}, {PlayerId})";
     }
 }

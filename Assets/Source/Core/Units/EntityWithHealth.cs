@@ -8,5 +8,7 @@ namespace YANG.Core.Units
         protected EntityWithHealth(int id, Position position, int playerId) : base(id, position, playerId)
         {
         }
+
+        public override string ToString() => $"({Id}, {Position}, {PlayerId}, {Health})";
     }
 }

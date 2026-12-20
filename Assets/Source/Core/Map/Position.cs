@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace YANG.Core.Map
 {
@@ -13,27 +15,58 @@ namespace YANG.Core.Map
             this.Y = y;
         }
 
-        public Position[] Neighbours()
+        /// <summary>
+        /// Yields the neighbours of the Position
+        /// </summary>
+        /// <returns></returns>
+        public IEnumerable<Position> Neighbours()
         {
-            Position[] res = new Position[6];
-            res[0].X = X;
-            res[0].Y = Y - 1;
+            Position origin = new Position(0, 0);
+            Axial a = this.ToAxial(origin);
+            Direction d = Direction.NorthEast;
+            for (int i = 0; i < 6; i++)
+            {
+                yield return a.Move(d).ToPosition(origin);
+                d = d.Next();
+            }
+        }
 
-            res[1].X = X + 1;
-            res[1].Y = Y - (((X & 1) == 1) ? 1 : 0);
+        /// <summary>
+        /// Converts to axial, where (0,0) in axial is center
+        /// </summary>
+        /// <param name="center"></param>
+        /// <returns></returns>
+        public Axial ToAxial(Position center)
+        {
+            int row = X;
+            int col = Y;
+            int q = col - (row + (row & 1)) / 2;
+            int centerQ = center.Y - (center.X + (center.X & 1)) / 2;
 
-            res[2].X = X + 1;
-            res[2].Y = Y + (((X & 1) == 0) ? 1 : 0);
+            return new Axial(q - centerQ, row - center.X);
+        }
 
-            res[3].X = X;
-            res[3].Y = Y + 1;
+        /// <summary>
+        /// Checks if two positions are neighbours
+        /// </summary>
+        /// <param name="position"></param>
+        /// <returns></returns>
+        public bool AreNeighbours(Position position)
+        {
+            return Neighbours().Contains(position);
+        }
 
-            res[4].X = X - 1;
-            res[4].Y = Y + (((X & 1) == 0) ? 1 : 0);
-
-            res[5].X = X - 1;
-            res[5].Y = Y - (((X & 1) == 1) ? 1 : 0);
-            return res;
+        /// <summary>
+        /// Calculates the distance between two positions
+        /// </summary>
+        /// <param name="position"></param>
+        /// <returns></returns>
+        public int Distance(Position position)
+        {
+            Position center = new Position(0, 0);
+            Axial a = ToAxial(center);
+            Axial b = position.ToAxial(center);
+            return Math.Max(Math.Max(Math.Abs(a.Q-b.Q),  Math.Abs(a.R-b.R)), Math.Abs(a.S-b.S));
         }
 
         public readonly bool Equals(Position other)
@@ -41,6 +74,12 @@ namespace YANG.Core.Map
             return X == other.X && Y == other.Y;
         }
         
+        /// <summary>
+        /// Checks if a positions is inside a map
+        /// </summary>
+        /// <param name="rows"></param>
+        /// <param name="cols"></param>
+        /// <returns></returns>
         public bool IsValid(int rows, int cols)
         {
             return X >= 0 && Y >= 0 && X < rows && Y < cols;
@@ -55,6 +94,6 @@ namespace YANG.Core.Map
         {
             return HashCode.Combine(X, Y);
         }
-
+        public override string ToString() => $"({X}, {Y})";
     }
 }
