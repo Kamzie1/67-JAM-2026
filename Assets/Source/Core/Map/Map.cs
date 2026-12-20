@@ -43,6 +43,16 @@ namespace YANG.Core.Map
         }
 
         /// <summary>
+        /// Tries to get an entity with the given id
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="obj"></param>
+        /// <returns></returns>
+        public bool TryGetObject(int id,[NotNullWhen(true)] out Entity obj)
+        {
+            return Entities.TryGetEntityWithId(id, out obj);
+        }
+        /// <summary>
         /// Return list of positions that can be attacked, from starting position
         /// </summary>
         /// <param name="start">Starting position</param>

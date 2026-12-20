@@ -120,6 +120,7 @@ namespace YANG.Game
                 {
                     Vector3 newPos = hexTilemap.GetCellCenterWorld(position.ToVector3(_map.Rows, _map.Cols));
                     sprite.transform.position = newPos;
+                    return;
                 }
             }
         }

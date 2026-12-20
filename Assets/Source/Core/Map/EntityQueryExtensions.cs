@@ -113,4 +113,25 @@ public static class EntityQueryExtensions
             yield return unit.Position;
         }
     }
+
+    /// <summary>
+    /// Tries to get entity with given id
+    /// </summary>
+    /// <param name="units"></param>
+    /// <param name="id"></param>
+    /// <param name="entity"></param>
+    /// <returns></returns>
+    public static bool TryGetEntityWithId(this IEnumerable<Entity> units, int id, out Entity entity)
+    {
+        foreach (var u in units)
+        {
+            if (u.Id == id)
+            {
+                entity = u;
+                return true;
+            }
+        }
+        entity = null;
+        return false;
+    }
 }
