@@ -18,5 +18,6 @@ namespace YANG
         NotStarted,
         PlayerAction,
         Resolving,
+        ChoosingTarget
     }
 }
